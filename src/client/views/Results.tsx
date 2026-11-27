@@ -208,7 +208,7 @@ const archivedAddressRef = useRef<string>('');
     const ipEntry = jobsState['get-ip']?.raw as { ip?: string } | undefined;
     const checksList = cardsToShow.map(({ card, data }) => {
       const cardFindings = findings.filter((f) => f.cardId === card.id);
-      const hasCrit = cardFindings.some((f) => f.severity === 'critical' || f.severity === 'high');
+      const hasCrit = cardFindings.some((f) => f.severity === 'critical');
       const hasWarn = cardFindings.length > 0;
       return {
         name: card.title,
