@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'react-router';
 import styled from '@emotion/styled';
 import { ToastContainer } from 'react-toastify';
@@ -195,6 +195,56 @@ const Results = (props: { address?: string }): JSX.Element => {
     el.classList.add('flash');
     window.setTimeout(() => el.classList.remove('flash'), 1300);
   };
+
+const archivedAddressRef = useRef<string>('');
+  const allJobsDone =
+    loadingJobs.length > 0 && loadingJobs.every((j) => j.state !== 'loading');
+
+  useEffect(() => {
+    if (!allJobsDone || errorKind || !address || single) return;
+    if (archivedAddressRef.current === address) return;
+    archivedAddressRef.current = address;
+
+    const ipEntry = jobsState['get-ip']?.raw as { ip?: string } | undefined;
+    const checksList = cardsToShow.map(({ card, data }) => {
+      const cardFindings = findings.filter((f) => f.cardId === card.id);
+      const hasCrit = cardFindings.some((f) => f.severity === 'critical' || f.severity === 'high');
+      const hasWarn = cardFindings.length > 0;
+      return {
+        name: card.title,
+        status: hasCrit ? 'fail' : hasWarn ? 'warn' : 'pass',
+        message: cardFindings[0]?.title || 'Sprawdzono poprawnie',
+        data,
+      };
+    });
+
+    const passCount = checksList.filter((c) => c.status === 'pass').length;
+    const scorePct = checksList.length
+      ? Math.round((passCount / checksList.length) * 100)
+      : 0;
+    const grade =
+      scorePct >= 90 ? 'A' : scorePct >= 75 ? 'B' : scorePct >= 60 ? 'C' : 'D';
+
+    fetch('/api/archive-scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_url: normalizeAddress(address),
+        target_ip: ipEntry?.ip || '',
+        score: `${scorePct} / 100`,
+        grade,
+        report: {
+          summary: {
+            ip: ipEntry?.ip || '',
+            score: `${scorePct} / 100`,
+            grade,
+          },
+          checks: checksList,
+          findings,
+        },
+      }),
+    }).catch((err) => console.warn('WordPress archive sync failed:', err));
+  }, [allJobsDone, errorKind, address, single, jobsState, cardsToShow, findings]);
 
   return (
     <ResultsOuter>
