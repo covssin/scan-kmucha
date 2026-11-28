@@ -8,10 +8,8 @@ export const handler = async (event) => {
     };
   }
 
-  const wpUrl =
-    process.env.SCAN_KMUCHA_WP_URL ||
-    "https://s1.kmucha.pl/wp-json/scan-kmucha/v1/reports";
-  const wpKey = process.env.SCAN_KMUCHA_WP_KEY;
+const wpUrl = process.env.SCAN_KMUCHA_WP_URL;
+const wpKey = process.env.SCAN_KMUCHA_WP_KEY;
 
   if (!wpKey) {
     return {
